@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Results Test</title>
+</head>
+<body>
+    <h1>Analysis Results - Simple View</h1>
+    
+    <h2>Dataset: {{ dataset_name }}</h2>
+    <p>Sample Size: {{ sample_size }}</p>
+    
+    <h2>Results Keys:</h2>
+    <ul>
+        {% for key in results.keys() %}
+        <li>{{ key }}</li>
+        {% endfor %}
+    </ul>
+    
+    <h2>Graphs Available:</h2>
+    <ul>
+        {% for key in graphs.keys() %}
+        <li>{{ key }} ({{ graphs[key]|length }} bytes)</li>
+        {% endfor %}
+    </ul>
+    
+    <h2>First Graph (comprehensive):</h2>
+    <img src="data:image/png;base64,{{ graphs.comprehensive }}" style="max-width: 100%;">
+    
+    <h2>Assumption 1 Correlation:</h2>
+    <p>{{ results.assumptions.assumption1.correlation }}</p>
+    
+    <hr>
+    <a href="{{ url_for('analyze') }}">Back to Upload</a>
+</body>
+</html>

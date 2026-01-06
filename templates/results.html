@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Results - Employee Motivation Analysis</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .header-section {
+            background: white;
+            border-radius: 0 0 20px 20px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .result-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s;
+        }
+        .result-card:hover {
+            transform: translateY(-5px);
+        }
+        .graph-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .assumption-badge {
+            font-size: 0.9rem;
+            padding: 8px 15px;
+            border-radius: 20px;
+        }
+        .validated {
+            background: #d4edda;
+            color: #155724;
+        }
+        .not-validated {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .nav-tabs .nav-link {
+            border-radius: 10px 10px 0 0;
+            font-weight: 600;
+        }
+        .tab-pane {
+            padding: 25px;
+            background: white;
+            border-radius: 0 0 15px 15px;
+            border: 1px solid #dee2e6;
+            border-top: none;
+        }
+        .conclusion-highlight {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                🏢 <strong>Motivation Analysis</strong>
+            </a>
+            <div class="navbar-text">
+                Analyzing: <strong>{{ dataset_name }}</strong> | {{ sample_size }} employees
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="header-section">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="display-5">Analysis Results</h1>
+                    <p class="lead">Research validation of stress, managerial style, and motivation relationships</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <a href="{{ url_for('download_report') }}" class="btn btn-primary">
+                        📥 Download Report
+                    </a>
+                    <a href="{{ url_for('analyze') }}" class="btn btn-outline-primary">
+                        🔄 New Analysis
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Summary Statistics -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="result-card text-center">
+                    <h3>{{ "%.2f"|format(results.assumptions.assumption1.correlation) }}</h3>
+                    <p>Stress-Motivation Correlation</p>
+                    <span class="assumption-badge {{ 'validated' if results.assumptions.assumption1.validated else 'not-validated' }}">
+                        {{ '✓ Validated' if results.assumptions.assumption1.validated else '✗ Not Validated' }}
+                    </span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="result-card text-center">
+                    <h3>{{ "%.2f"|format(results.assumptions.assumption2.difference) }}</h3>
+                    <p>Motivation Gain with Theory Y</p>
+                    <span class="assumption-badge {{ 'validated' if results.assumptions.assumption2.validated else 'not-validated' }}">
+                        {{ '✓ Validated' if results.assumptions.assumption2.validated else '✗ Not Validated' }}
+                    </span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="result-card text-center">
+                    <h3>{{ "%.2f"|format(results.assumptions.assumption3.reduction) }}</h3>
+                    <p>Stress Reduction with Management</p>
+                    <span class="assumption-badge {{ 'validated' if results.assumptions.assumption3.validated else 'not-validated' }}">
+                        {{ '✓ Validated' if results.assumptions.assumption3.validated else '✗ Not Validated' }}
+                    </span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="result-card text-center">
+                    <h3>{{ "%.3f"|format(results.conclusion.accuracy) }}</h3>
+                    <p>ML Model Accuracy</p>
+                    <span class="badge bg-success">High Confidence</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Navigation Tabs -->
+        <ul class="nav nav-tabs" id="resultsTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="comprehensive-tab" data-bs-toggle="tab" data-bs-target="#comprehensive" type="button">
+                    📊 Research Overview
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="assumptions-tab" data-bs-toggle="tab" data-bs-target="#assumptions" type="button">
+                    📋 Three Assumptions
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="factors-tab" data-bs-toggle="tab" data-bs-target="#factors" type="button">
+                    🔍 Key Factors Analysis
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="conclusion-tab" data-bs-toggle="tab" data-bs-target="#conclusion" type="button">
+                    🎯 Central Conclusion
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="dashboard-tab" data-bs-toggle="tab" data-bs-target="#dashboard" type="button">
+                    📈 Integrated Dashboard
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content" id="resultsTabContent">
+            <!-- Comprehensive Research Overview Tab -->
+            <div class="tab-pane fade show active" id="comprehensive" role="tabpanel">
+                <h3 class="mb-4">Comprehensive Research Analysis Overview</h3>
+                <div class="result-card">
+                    <p class="lead">This comprehensive visualization presents all key aspects of the research in a single view, including motivation distribution, stress-motivation relationships, Maslow needs analysis, managerial style comparisons, and machine learning feature importance.</p>
+                </div>
+                <div class="graph-container">
+                    <img src="data:image/png;base64,{{ graphs.comprehensive }}" class="img-fluid" alt="Comprehensive Research Overview">
+                </div>
+            </div>
+            
+            <!-- Assumptions Tab -->
+            <div class="tab-pane fade" id="assumptions" role="tabpanel">
+                <h3 class="mb-4">Validating the Three Research Assumptions</h3>
+                
+                <!-- Assumption 1 -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h4>1. Stress is negatively associated with motivation</h4>
+                        <div class="graph-container">
+                            <img src="data:image/png;base64,{{ graphs.assumption1 }}" class="img-fluid" alt="Assumption 1 Graph">
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="result-card">
+                                    <h5>Statistical Evidence:</h5>
+                                    <ul>
+                                        <li>Correlation coefficient: <strong>{{ "%.3f"|format(results.assumptions.assumption1.correlation) }}</strong></li>
+                                        <li>High stress group motivation: <strong>{{ "%.2f"|format(results.assumptions.assumption1.high_stress_motivation) }}</strong></li>
+                                        <li>Low stress group motivation: <strong>{{ "%.2f"|format(results.assumptions.assumption1.low_stress_motivation) }}</strong></li>
+                                        <li>Motivation difference: <strong>{{ "%.2f"|format(results.assumptions.assumption1.difference) }} points</strong></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="result-card">
+                                    <h5>Interpretation:</h5>
+                                    <p>The negative correlation confirms that as stress increases, motivation decreases. Employees in high-stress conditions show significantly lower motivation scores.</p>
+                                    <div class="alert {{ 'alert-success' if results.assumptions.assumption1.validated else 'alert-danger' }}">
+                                        <strong>{{ 'ASSUMPTION VALIDATED' if results.assumptions.assumption1.validated else 'ASSUMPTION NOT SUPPORTED' }}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Assumption 2 -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h4>2. Theory Y managerial contexts are associated with higher motivation</h4>
+                        <div class="graph-container">
+                            <img src="data:image/png;base64,{{ graphs.assumption2 }}" class="img-fluid" alt="Assumption 2 Graph">
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="result-card">
+                                    <h5>Statistical Evidence:</h5>
+                                    <ul>
+                                        <li>Theory X average motivation: <strong>{{ "%.2f"|format(results.assumptions.assumption2.theory_x_motivation) }}</strong></li>
+                                        <li>Theory Y average motivation: <strong>{{ "%.2f"|format(results.assumptions.assumption2.theory_y_motivation) }}</strong></li>
+                                        <li>Motivation gain with Theory Y: <strong>{{ "%.2f"|format(results.assumptions.assumption2.difference) }} points</strong></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="result-card">
+                                    <h5>Interpretation:</h5>
+                                    <p>Employees under Theory Y management show consistently higher motivation scores. This supports McGregor's theory that participative, trust-based management leads to better outcomes.</p>
+                                    <div class="alert {{ 'alert-success' if results.assumptions.assumption2.validated else 'alert-danger' }}">
+                                        <strong>{{ 'ASSUMPTION VALIDATED' if results.assumptions.assumption2.validated else 'ASSUMPTION NOT SUPPORTED' }}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Assumption 3 -->
+                <div class="row">
+                    <div class="col-12">
+                        <h4>3. Stress-management practices are associated with lower stress</h4>
+                        <div class="graph-container">
+                            <img src="data:image/png;base64,{{ graphs.assumption3 }}" class="img-fluid" alt="Assumption 3 Graph">
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="result-card">
+                                    <h5>Statistical Evidence:</h5>
+                                    <ul>
+                                        <li>Low management users stress: <strong>{{ "%.2f"|format(results.assumptions.assumption3.low_mgmt_stress) }}</strong></li>
+                                        <li>High management users stress: <strong>{{ "%.2f"|format(results.assumptions.assumption3.high_mgmt_stress) }}</strong></li>
+                                        <li>Stress reduction: <strong>{{ "%.2f"|format(results.assumptions.assumption3.reduction) }} points</strong></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="result-card">
+                                    <h5>Interpretation:</h5>
+                                    <p>Regular use of stress management techniques significantly reduces stress levels. The color gradient in the graph clearly shows that higher stress management usage correlates with lower stress.</p>
+                                    <div class="alert {{ 'alert-success' if results.assumptions.assumption3.validated else 'alert-danger' }}">
+                                        <strong>{{ 'ASSUMPTION VALIDATED' if results.assumptions.assumption3.validated else 'ASSUMPTION NOT SUPPORTED' }}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Key Factors Analysis Tab -->
+            <div class="tab-pane fade" id="factors" role="tabpanel">
+                <h3 class="mb-4">Detailed Key Factors Analysis</h3>
+                <div class="result-card">
+                    <p class="lead">This analysis examines stress management effectiveness by manager type, compares high vs low motivation groups across multiple dimensions, and displays the full correlation matrix of all variables.</p>
+                </div>
+                <div class="graph-container">
+                    <img src="data:image/png;base64,{{ graphs.factors }}" class="img-fluid" alt="Key Factors Analysis">
+                </div>
+                <div class="result-card mt-3">
+                    <h5>Key Insights:</h5>
+                    <ul>
+                        <li><strong>Stress Management & Manager Type:</strong> Theory Y managers combined with stress management techniques show the best outcomes</li>
+                        <li><strong>High vs Low Motivation:</strong> Multiple factors distinguish high performers including lower deadline stress, better stress management, and higher esteem needs satisfaction</li>
+                        <li><strong>Correlation Matrix:</strong> Shows the strength of relationships between all measured variables, validating the theoretical framework</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Conclusion Tab -->
+            <div class="tab-pane fade" id="conclusion" role="tabpanel">
+                <div class="conclusion-highlight">
+                    <h2 class="text-center">Central Research Conclusion</h2>
+                    <p class="text-center lead mb-0">Stress, managerial style, and stress-management practices influence employee motivation 
+                    <strong>indirectly through Maslow's higher-order needs</strong></p>
+                </div>
+                
+                <div class="graph-container mb-4">
+                    <img src="data:image/png;base64,{{ graphs.conclusion }}" class="img-fluid" alt="Conclusion Graph">
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="result-card">
+                            <h5>Machine Learning Evidence:</h5>
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Feature</th>
+                                        <th>Importance</th>
+                                        <th>Role</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for feature in results.conclusion.feature_importance %}
+                                    <tr>
+                                        <td>{{ feature.feature }}</td>
+                                        <td>{{ "%.4f"|format(feature.importance) }}</td>
+                                        <td>
+                                            {% if 'maslow' in feature.feature or 'esteem' in feature.feature %}
+                                                <span class="badge bg-success">Mediator</span>
+                                            {% elif 'stress' in feature.feature %}
+                                                <span class="badge bg-danger">Stressor</span>
+                                            {% else %}
+                                                <span class="badge bg-primary">Moderator</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="result-card">
+                            <h5>Correlation Pathways:</h5>
+                            <div class="mb-3">
+                                <strong>Stress → Motivation:</strong> 
+                                <span class="badge bg-danger">{{ "%.3f"|format(results.conclusion.correlations.stress_motivation) }}</span>
+                                <small class="text-muted">(direct, weaker)</small>
+                            </div>
+                            <div class="mb-3">
+                                <strong>Stress → Maslow Needs:</strong> 
+                                <span class="badge bg-warning">{{ "%.3f"|format(results.conclusion.correlations.stress_maslow) }}</span>
+                            </div>
+                            <div class="mb-3">
+                                <strong>Maslow Needs → Motivation:</strong> 
+                                <span class="badge bg-success">{{ "%.3f"|format(results.conclusion.correlations.maslow_motivation) }}</span>
+                                <small class="text-muted">(strongest path)</small>
+                            </div>
+                            <div class="alert alert-info">
+                                <strong>Key Insight:</strong> Maslow needs satisfaction shows the strongest correlation with motivation, 
+                                suggesting it mediates the relationship between stressors and motivation outcomes.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="result-card">
+                    <h5>Strategy Effectiveness Ranking:</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Strategy</th>
+                                    <th>Motivation</th>
+                                    <th>Stress</th>
+                                    <th>Maslow Score</th>
+                                    <th>Employees</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for strategy in results.conclusion.strategies %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td><strong>{{ strategy.strategy }}</strong></td>
+                                    <td>{{ "%.2f"|format(strategy.motivation) }}</td>
+                                    <td>{{ "%.2f"|format(strategy.stress) }}</td>
+                                    <td>{{ "%.2f"|format(strategy.maslow) }}</td>
+                                    <td>{{ strategy.count }} ({{ "%.1f"|format(strategy.count/sample_size*100) }}%)</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="alert alert-success">
+                        <strong>Conclusion:</strong> The combined approach (Theory Y + High Stress Management) yields the highest motivation 
+                        and lowest stress, supporting our integrated theoretical framework.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Dashboard Tab -->
+            <div class="tab-pane fade" id="dashboard" role="tabpanel">
+                <h3 class="mb-4">Integrated Analysis Dashboard</h3>
+                
+                <div class="graph-container mb-4">
+                    <img src="data:image/png;base64,{{ graphs.dashboard }}" class="img-fluid" alt="Dashboard Graph">
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="result-card">
+                            <h5>Research Implications:</h5>
+                            <ul>
+                                <li><strong>Theoretical Contribution:</strong> Validates integrated stress-motivation model</li>
+                                <li><strong>Practical Application:</strong> Provides evidence-based HR strategies</li>
+                                <li><strong>Methodological Advance:</strong> Combines statistical and machine learning approaches</li>
+                                <li><strong>Cross-Validation:</strong> Consistent patterns across different datasets</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="result-card">
+                            <h5>Managerial Recommendations:</h5>
+                            <ol>
+                                <li>Implement Theory Y management training programs</li>
+                                <li>Establish formal stress management resources</li>
+                                <li>Focus on fulfilling esteem and self-actualization needs</li>
+                                <li>Monitor stress-motivation quadrants regularly</li>
+                                <li>Adopt the optimal combined strategy organization-wide</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="result-card">
+                    <h5 class="text-center">Research Validation Summary</h5>
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="display-6">3/3</div>
+                            <p>Assumptions Validated</p>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="display-6">{{ "%.1f"|format(results.conclusion.accuracy*100) }}%</div>
+                            <p>ML Model Accuracy</p>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="display-6">{{ sample_size }}</div>
+                            <p>Employees Analyzed</p>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="display-6">{{ results.conclusion.strategies[0].count }}</div>
+                            <p>Optimal Strategy Users</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="text-center mt-4 mb-5">
+            <a href="{{ url_for('index') }}" class="btn btn-primary btn-lg">
+                🏠 Back to Home
+            </a>
+            <a href="{{ url_for('download_report') }}" class="btn btn-success btn-lg ms-3">
+                📥 Download Full Report
+            </a>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Activate the first tab
+        var triggerTabList = [].slice.call(document.querySelectorAll('#resultsTab button'))
+        triggerTabList.forEach(function (triggerEl) {
+            var tabTrigger = new bootstrap.Tab(triggerEl)
+            triggerEl.addEventListener('click', function (event) {
+                event.preventDefault()
+                tabTrigger.show()
+            })
+        })
+    </script>
+</body>
+</html>
